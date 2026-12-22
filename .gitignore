@@ -1,35 +1,462 @@
-# Gradle files
-.gradle/
-build/
-.kotlin/
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JimiCode | محرر الأكواد الذكي</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Cairo & Fira Code -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Fira+Code:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'Inter', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace'],
+                    },
+                    colors: {
+                        editor: {
+                            bg: '#0f172a',
+                            sidebar: '#1e293b',
+                            border: '#334155',
+                            active: '#2563eb',
+                            text: '#e2e8f0'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* تخصيص شريط التمرير ليتناسب مع التصميم الداكن */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        /* محرر الأكواد */
+        #code-editor {
+            tab-size: 4;
+            outline: none;
+            resize: none;
+            line-height: 1.6;
+        }
+        #line-numbers {
+            line-height: 1.6;
+            user-select: none;
+        }
+    </style>
+</head>
+<body class="bg-editor-bg text-editor-text font-sans h-screen flex flex-col overflow-hidden">
 
-# Local configuration file (sdk path, etc)
-local.properties
+    <!-- الشريط العلوي (Header) -->
+    <header class="bg-editor-sidebar border-b border-editor-border px-4 py-2.5 flex items-center justify-between shadow-md z-10">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white shadow-lg">
+                <i class="fa-solid fa-code text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-base sm:text-lg leading-tight tracking-wide text-white">JimiCode <span class="text-xs font-normal bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded-full mr-1">Smart IDE</span></h1>
+                <p class="text-[11px] text-slate-400 hidden sm:block">محرر أكواد ويب ذكي جاهز لـ GitHub</p>
+            </div>
+        </div>
 
-# Log/OS Files
-*.log
+        <!-- أزرار التحكم العلوية -->
+        <div class="flex items-center gap-2">
+            <button onclick="runCode()" class="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2 rounded-lg transition shadow-md active:scale-95">
+                <i class="fa-solid fa-play"></i>
+                <span class="hidden sm:inline">تشغيل ومعاينة</span>
+            </button>
+            <button onclick="formatCode()" class="flex items-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs sm:text-sm px-3 py-2 rounded-lg transition active:scale-95" title="تنسيق الكود تلقائياً">
+                <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i>
+                <span class="hidden md:inline">تنسيق</span>
+            </button>
+            <button onclick="copyCode()" class="flex items-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs sm:text-sm px-3 py-2 rounded-lg transition active:scale-95" title="نسخ الكود">
+                <i class="fa-regular fa-copy"></i>
+                <span class="hidden md:inline">نسخ</span>
+            </button>
+            <button onclick="downloadFile()" class="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm px-3 py-2 rounded-lg transition shadow-md active:scale-95" title="تحميل الملف">
+                <i class="fa-solid fa-download"></i>
+                <span class="hidden md:inline">تحميل</span>
+            </button>
+            <button onclick="toggleSidebar()" class="md:hidden bg-slate-700 hover:bg-slate-600 text-white p-2 rounded-lg">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+        </div>
+    </header>
 
-# Android Studio generated files and folders
-captures/
-.externalNativeBuild/
-.cxx/
-*.aab
-*.apk
-output-metadata.json
+    <!-- المحتوى الرئيسي (Main Workspace) -->
+    <div class="flex flex-1 overflow-hidden relative">
 
-# IntelliJ
-*.iml
-.idea/
-misc.xml
-deploymentTargetDropDown.xml
-render.experimental.xml
+        <!-- القائمة الجانبية (Sidebar: الملفات + المساعد الذكي) -->
+        <aside id="sidebar" class="w-64 bg-editor-sidebar border-l border-editor-border flex flex-col absolute md:relative inset-y-0 right-0 z-20 transform translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out shadow-xl md:shadow-none">
+            
+            <!-- قسم الملفات -->
+            <div class="p-3 border-b border-editor-border flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider"><i class="fa-regular fa-folder-open ml-1"></i> مستكشف الملفات</span>
+                <button onclick="createNewFile()" class="text-slate-400 hover:text-white transition p-1 rounded hover:bg-slate-700" title="ملف جديد">
+                    <i class="fa-solid fa-plus text-xs"></i>
+                </button>
+            </div>
+            
+            <ul id="file-list" class="flex-1 overflow-y-auto p-2 space-y-1 text-sm">
+                <!-- سيتم تعبئة الملفات ديناميكياً عبر JavaScript -->
+            </ul>
 
-# Keystore files
-*.jks
-*.keystore
+            <!-- قسم المساعد الذكي المدمج -->
+            <div class="p-3 bg-slate-900/60 border-t border-editor-border">
+                <div class="flex items-center gap-2 mb-2">
+                    <i class="fa-solid fa-robot text-blue-400 text-sm"></i>
+                    <span class="text-xs font-bold text-slate-200">المساعد الذكي (Snippets)</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mb-2">أدرج قوالب جاهزة بسرعة:</p>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button onclick="insertSnippet('html')" class="text-[11px] bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-md py-1.5 px-2 text-slate-300 transition">هيكل HTML5</button>
+                    <button onclick="insertSnippet('css')" class="text-[11px] bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-md py-1.5 px-2 text-slate-300 transition">تنسيق زر</button>
+                    <button onclick="insertSnippet('js')" class="text-[11px] bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-md py-1.5 px-2 text-slate-300 transition">دالة JS</button>
+                    <button onclick="insertSnippet('tailwind')" class="text-[11px] bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-md py-1.5 px-2 text-slate-300 transition">بطاقة Tailwind</button>
+                </div>
+            </div>
+        </aside>
 
-# Google Services (e.g. APIs or Firebase)
-google-services.json
+        <!-- منطقة العمل: المحرر + المعاينة الحية -->
+        <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+            
+            <!-- نافذة محرر الأكواد -->
+            <div class="flex-1 flex flex-col min-h-[50%] lg:min-h-0 border-b lg:border-b-0 lg:border-l border-editor-border">
+                <!-- شريط تبويب الملف النشط -->
+                <div class="bg-slate-900 px-4 py-1.5 border-b border-editor-border flex items-center justify-between text-xs">
+                    <div class="flex items-center gap-2 text-blue-400 font-mono" dir="ltr">
+                        <i id="active-file-icon" class="fa-brands fa-html5 text-orange-500"></i>
+                        <span id="active-file-name">index.html</span>
+                    </div>
+                    <span id="cursor-status" class="text-slate-500 font-mono" dir="ltr">Ln 1, Col 1</span>
+                </div>
 
-# Android Profiling
-*.hprof
+                <!-- مساحة الكتابة مع أرقام الأسطر -->
+                <div class="flex-1 flex overflow-hidden bg-editor-bg relative" dir="ltr">
+                    <div id="line-numbers" class="w-12 bg-slate-900/50 text-slate-500 font-mono text-sm text-right pr-3 pt-4 border-r border-editor-border/50 overflow-hidden">1</div>
+                    <textarea id="code-editor" spellcheck="false" class="flex-1 bg-transparent text-slate-100 font-mono text-sm p-4 overflow-auto whitespace-pre" placeholder="اكتب كودك هنا..."></textarea>
+                </div>
+            </div>
+
+            <!-- نافذة المعاينة الحية (Live Preview) -->
+            <div class="flex-1 flex flex-col min-h-[40%] lg:min-h-0 bg-white">
+                <div class="bg-slate-800 px-4 py-1.5 border-b border-editor-border flex items-center justify-between text-xs text-slate-300">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <span class="mr-2 font-semibold">المعاينة الحية (Live Preview)</span>
+                    </div>
+                    <button onclick="runCode()" class="text-slate-400 hover:text-white transition" title="تحديث المعاينة">
+                        <i class="fa-solid fa-rotate-right"></i>
+                    </button>
+                </div>
+                <iframe id="preview-frame" class="w-full flex-1 bg-white" sandbox="allow-scripts allow-modals"></iframe>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- الشريط السفلي (Status Bar) -->
+    <footer class="bg-blue-600 text-white text-[11px] px-4 py-1 flex items-center justify-between font-mono">
+        <div class="flex items-center gap-4">
+            <span><i class="fa-solid fa-code-branch ml-1"></i> main</span>
+            <span><i class="fa-solid fa-check-circle ml-1"></i> جاهز للرفع على GitHub</span>
+        </div>
+        <div class="flex items-center gap-4" dir="ltr">
+            <span id="char-count">0 chars</span>
+            <span>UTF-8</span>
+        </div>
+    </footer>
+
+    <!-- صندوق الإشعارات المخصص (Toast Notification) -->
+    <div id="toast" class="fixed bottom-10 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white border border-slate-600 px-4 py-2.5 rounded-xl shadow-2xl text-sm flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300 z-50">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toast-msg">تمت العملية بنجاح</span>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // البيانات الابتدائية للملفات
+        let files = {
+            'index.html': `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            text-align: center;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 2rem;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        button {
+            margin-top: 1rem;
+            padding: 10px 24px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: 0.2s;
+        }
+        button:hover { background: #3b82f6; transform: scale(1.05); }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🚀 مرحباً بك في JimiCode</h1>
+        <p>هذا المشروع جاهز للرفع على GitHub Pages!</p>
+        <button onclick="document.querySelector('p').innerText = 'تم التفاعل بنجاح! 🔥'">
+            اضغط للتجربة
+        </button>
+    </div>
+</body>
+</html>`,
+            'style.css': `/* يمكنك كتابة تنسيقات CSS إضافية هنا */\nbody {\n    margin: 0;\n    padding: 0;\n    box-sizing: border-box;\n}`,
+            'script.js': `// يمكنك كتابة أكواد JavaScript هنا\nconsole.log("JimiCode IDE Ready!");`
+        };
+
+        let activeFile = 'index.html';
+
+        // عناصر DOM
+        const editor = document.getElementById('code-editor');
+        const lineNumbers = document.getElementById('line-numbers');
+        const previewFrame = document.getElementById('preview-frame');
+        const fileListEl = document.getElementById('file-list');
+        const activeFileNameEl = document.getElementById('active-file-name');
+        const activeFileIconEl = document.getElementById('active-file-icon');
+        const charCountEl = document.getElementById('char-count');
+        const cursorStatusEl = document.getElementById('cursor-status');
+
+        // تهيئة المحرر عند التحميل
+        window.onload = function() {
+            renderFileList();
+            loadFile(activeFile);
+            runCode();
+        };
+
+        // تحديث قائمة الملفات في الشريط الجانبي
+        function renderFileList() {
+            fileListEl.innerHTML = '';
+            Object.keys(files).forEach(filename => {
+                const li = document.createElement('li');
+                const isActive = filename === activeFile;
+                li.className = `flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer transition ${
+                    isActive ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30 font-semibold' : 'text-slate-300 hover:bg-slate-800'
+                }`;
+                
+                const iconClass = getFileIcon(filename);
+                li.innerHTML = `
+                    <div class="flex items-center gap-2 truncate" dir="ltr">
+                        <i class="${iconClass}"></i>
+                        <span class="truncate">${filename}</span>
+                    </div>
+                `;
+                li.onclick = () => {
+                    saveCurrentFile();
+                    loadFile(filename);
+                    if (window.innerWidth < 768) toggleSidebar();
+                };
+                fileListEl.appendChild(li);
+            });
+        }
+
+        // تحديد أيقونة الملف بناءً على الامتداد
+        function getFileIcon(filename) {
+            if (filename.endsWith('.html')) return 'fa-brands fa-html5 text-orange-500';
+            if (filename.endsWith('.css')) return 'fa-brands fa-css3-alt text-blue-400';
+            if (filename.endsWith('.js')) return 'fa-brands fa-js text-yellow-400';
+            return 'fa-regular fa-file-code text-slate-400';
+        }
+
+        // تحميل ملف داخل المحرر
+        function loadFile(filename) {
+            activeFile = filename;
+            editor.value = files[filename];
+            activeFileNameEl.textContent = filename;
+            activeFileIconEl.className = getFileIcon(filename);
+            updateLineNumbers();
+            updateStats();
+            renderFileList();
+        }
+
+        // حفظ التعديلات الحالية في الذاكرة
+        function saveCurrentFile() {
+            files[activeFile] = editor.value;
+        }
+
+        // إنشاء ملف جديد
+        function createNewFile() {
+            const name = 'file_' + (Object.keys(files).length + 1) + '.js';
+            files[name] = '// ملف جديد\n';
+            loadFile(name);
+            showToast(`تم إنشاء الملف ${name}`);
+        }
+
+        // تشغيل الكود وعرضه في المعاينة الحية
+        function runCode() {
+            saveCurrentFile();
+            const htmlContent = files['index.html'] || editor.value;
+            // استخدام srcdoc لتجنب أخطاء الأمان (Cross-Origin SecurityError) مع iframe المعزول (sandbox)
+            previewFrame.srcdoc = htmlContent;
+            showToast('تم تحديث المعاينة الحية!');
+        }
+
+        // تحديث أرقام الأسطر
+        function updateLineNumbers() {
+            const lines = editor.value.split('\n').length;
+            lineNumbers.innerHTML = Array.from({ length: lines }, (_, i) => i + 1).join('<br>');
+        }
+
+        // مزامنة التمرير بين المحرر وأرقام الأسطر
+        editor.addEventListener('scroll', () => {
+            lineNumbers.scrollTop = editor.scrollTop;
+        });
+
+        // تحديث الإحصائيات عند الكتابة
+        editor.addEventListener('input', () => {
+            saveCurrentFile();
+            updateLineNumbers();
+            updateStats();
+        });
+
+        // تحديث موقع المؤشر
+        editor.addEventListener('click', updateCursorPosition);
+        editor.addEventListener('keyup', updateCursorPosition);
+
+        // دعم زر Tab داخل المحرر
+        editor.addEventListener('keydown', function(e) {
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const start = this.selectionStart;
+                const end = this.selectionEnd;
+                this.value = this.value.substring(0, start) + "    " + this.value.substring(end);
+                this.selectionStart = this.selectionEnd = start + 4;
+                updateLineNumbers();
+            }
+        });
+
+        function updateStats() {
+            charCountEl.textContent = `${editor.value.length} chars`;
+        }
+
+        function updateCursorPosition() {
+            const textUpToCursor = editor.value.substr(0, editor.selectionStart);
+            const lines = textUpToCursor.split('\n');
+            const ln = lines.length;
+            const col = lines[lines.length - 1].length + 1;
+            cursorStatusEl.textContent = `Ln ${ln}, Col ${col}`;
+        }
+
+        // تنسيق بسيط للكود (إزالة الفراغات الزائدة في نهاية الأسطر)
+        function formatCode() {
+            editor.value = editor.value
+                .split('\n')
+                .map(line => line.trimEnd())
+                .join('\n')
+                .trim();
+            saveCurrentFile();
+            updateLineNumbers();
+            showToast('تم تنسيق الكود وتنظيفه!');
+        }
+
+        // نسخ الكود إلى الحافظة باستخدام execCommand لدعم جميع البيئات
+        function copyCode() {
+            editor.select();
+            try {
+                document.execCommand('copy');
+                showToast('تم نسخ الكود إلى الحافظة!');
+            } catch (err) {
+                showToast('تعذر النسخ، يرجى النسخ يدوياً.', true);
+            }
+            window.getSelection().removeAllRanges();
+        }
+
+        // تحميل الملف الحالي على الجهاز
+        function downloadFile() {
+            const blob = new Blob([editor.value], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = activeFile;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`تم تحميل ${activeFile}`);
+        }
+
+        // إدراج قوالب ذكية (Snippets)
+        function insertSnippet(type) {
+            const snippets = {
+                html: `\n<section style="padding: 20px; text-align: center;">\n    <h2>عنوان جديد</h2>\n    <p>محتوى القسم هنا...</p>\n</section>\n`,
+                css: `\n.custom-btn {\n    background: #2563eb;\n    color: #fff;\n    padding: 10px 20px;\n    border-radius: 8px;\n    border: none;\n}\n`,
+                js: `\nfunction sayHello(name) {\n    console.log("أهلاً يا " + name);\n}\n`,
+                tailwind: `\n<div class="p-6 bg-white rounded-xl shadow-lg border">\n    <h3 class="text-xl font-bold">بطاقة أنيقة</h3>\n    <p class="text-gray-600 mt-2">تم إنشاؤها بضغطة زر.</p>\n</div>\n`
+            };
+            const start = editor.selectionStart;
+            const end = editor.selectionEnd;
+            editor.value = editor.value.substring(0, start) + snippets[type] + editor.value.substring(end);
+            saveCurrentFile();
+            updateLineNumbers();
+            updateStats();
+            showToast('تم إدراج القالب بنجاح!');
+        }
+
+        // إظهار/إخفاء القائمة الجانبية في الجوال
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('translate-x-full');
+        }
+
+        // عرض الإشعار المخصص (بديل alert)
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            const toastIcon = document.getElementById('toast-icon');
+            
+            toastMsg.textContent = message;
+            toastIcon.className = isError 
+                ? 'fa-solid fa-circle-exclamation text-red-400' 
+                : 'fa-solid fa-circle-check text-emerald-400';
+
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 2500);
+        }
+    </script>
+</body>
+</html>
